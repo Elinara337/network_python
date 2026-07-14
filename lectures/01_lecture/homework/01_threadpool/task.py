@@ -66,7 +66,6 @@ def fetch_all(urls: list[str], max_workers: int = 4) -> list[str]:
         results = pool.map(fetch_one, urls)
 
     return list(results)
-    raise NotImplementedError
 
 
 # ═══════════════════════════════════════════════════════════
@@ -111,8 +110,6 @@ def fetch_all_with_errors(urls: list[str], max_workers: int = 4) -> list[str | N
 
     results.sort(key=lambda x: urls.index(x[0]))
     return [item[1] for item in results]
-    raise NotImplementedError
-
 
 # ═══════════════════════════════════════════════════════════
 # ЗАДАНИЕ 1.3 — Прогресс-бар (повышенная сложность)
@@ -164,4 +161,3 @@ def fetch_all_with_progress(
                 progress_callback(completed, total)
 
     return results
-    raise NotImplementedError

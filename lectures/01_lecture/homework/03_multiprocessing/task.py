@@ -57,7 +57,6 @@ def compute_sequential(numbers: list[int]) -> list[int]:
     Просто для сравнения с параллельной версией.
     """
     return [heavy_compute(n) for n in numbers]
-    raise NotImplementedError
 
 
 def compute_parallel_pool(numbers: list[int], processes: int = 4) -> list[int]:
@@ -70,8 +69,6 @@ def compute_parallel_pool(numbers: list[int], processes: int = 4) -> list[int]:
     with Pool(processes=processes) as pool:
         res = pool.map(heavy_compute, numbers)
     return res
-    raise NotImplementedError
-
 
 # ═══════════════════════════════════════════════════════════
 # ЗАДАНИЕ 3.2 — ThreadPool vs Pool (сравнение)
@@ -86,4 +83,3 @@ def compute_with_threads(numbers: list[int], workers: int = 4) -> list[int]:
     with ThreadPoolExecutor(max_workers=workers) as executor:
         res = executor.map(heavy_compute, numbers)
     return list(res)
-    raise NotImplementedError

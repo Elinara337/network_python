@@ -39,7 +39,6 @@ async def fetch_one_async(url: str) -> str:
     """
     await asyncio.sleep(0.05)
     return f"data:{url}"
-    raise NotImplementedError
 
 
 # ═══════════════════════════════════════════════════════════
@@ -57,8 +56,6 @@ async def fetch_all_async(urls: list[str]) -> list[str]:
     tasks = [fetch_one_async(url) for url in urls]
     results = await asyncio.gather(*tasks)
     return list(results)
-    raise NotImplementedError
-
 
 # ═══════════════════════════════════════════════════════════
 # ЗАДАНИЕ 4.3 — Групповой запуск (TaskGroup)
@@ -115,7 +112,6 @@ async def run_task_group(names: list[str]) -> dict[str, str | None]:
         return {}
     
     return results
-    raise NotImplementedError
 
 
 # ═══════════════════════════════════════════════════════════
@@ -142,7 +138,6 @@ async def fetch_with_timeout(url: str, delay: float, timeout: float) -> str:
         return result
     except asyncio.TimeoutError:
         raise TimeoutError
-    raise NotImplementedError
 
 
 # ═══════════════════════════════════════════════════════════
@@ -169,7 +164,6 @@ async def cancellable_worker(name: str, steps: int) -> str:
     except asyncio.CancelledError:
         print(f"  {name}: очищаю ресурсы...")
         raise
-    raise NotImplementedError
 
 
 async def run_with_cancel(name: str, steps: int, cancel_after: float) -> str | None:
@@ -193,7 +187,6 @@ async def run_with_cancel(name: str, steps: int, cancel_after: float) -> str | N
         return result
     except asyncio.CancelledError:
         return None
-    raise NotImplementedError
 
 
 # ═══════════════════════════════════════════════════════════
@@ -229,7 +222,6 @@ async def fetch_as_completed(tasks: list[tuple[str, float]]) -> list[str]:
         results.append(result)
     
     return results
-    raise NotImplementedError
 
 
 # ═══════════════════════════════════════════════════════════
@@ -270,4 +262,3 @@ async def async_process_numbers(numbers: list[int], max_workers: int = 4) -> lis
         tasks = [loop.run_in_executor(executor, blocking_compute, x) for x in numbers]
         results = await asyncio.gather(*tasks)
     return list(results)
-    raise NotImplementedError
