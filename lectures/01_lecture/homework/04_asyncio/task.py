@@ -21,7 +21,7 @@ Asyncio позволяет держать тысячи соединений в �
    lectures/01_lecture/examples/04_asyncio/04_as_completed.py
 """
 
-import asyncio
+import asyncio, concurrent.futures
 
 # ═══════════════════════════════════════════════════════════
 # ЗАДАНИЕ 4.1 — Первая корутина
@@ -37,7 +37,8 @@ async def fetch_one_async(url: str) -> str:
         - Функция объявлена через async def
         - Возвращает f"data:{url}"
     """
-    # TODO: реализуйте
+    await asyncio.sleep(0.05)
+    return f"data:{url}"
     raise NotImplementedError
 
 
@@ -53,7 +54,9 @@ async def fetch_all_async(urls: list[str]) -> list[str]:
         - Запустить fetch_one_async для каждого URL конкурентно
         - Вернуть результаты в порядке urls
     """
-    # TODO: реализуйте
+    tasks = [fetch_one_async(url) for url in urls]
+    results = await asyncio.gather(*tasks)
+    return list(results)
     raise NotImplementedError
 
 
@@ -94,7 +97,24 @@ async def run_task_group(names: list[str]) -> dict[str, str | None]:
           и None для упавших задач
         - Если все задачи упали — вернуть пустой словарь
     """
-    # TODO: реализуйте
+    results = {}
+    
+    async def safe_fetch(name: str) -> None:
+        try:
+            fail = "bad" in name
+            res = await fetch_with_delay(name, 0.1, fail=fail)
+            results[name] = res
+        except ValueError:
+            results[name] = None
+    
+    async with asyncio.TaskGroup() as tg:
+        for name in names:
+            tg.create_task(safe_fetch(name))
+    
+    if all(val is None for val in results.values()):
+        return {}
+    
+    return results
     raise NotImplementedError
 
 
@@ -113,7 +133,15 @@ async def fetch_with_timeout(url: str, delay: float, timeout: float) -> str:
         - Если не уложились — выбросить TimeoutError
         - Если успели — вернуть результат fetch_one_async(url)
     """
-    # TODO: реализуйте
+    async def fetch_with_delay():
+        await asyncio.sleep(delay)
+        return await fetch_one_async(url)
+    
+    try:
+        result = await asyncio.wait_for(fetch_with_delay(), timeout=timeout)
+        return result
+    except asyncio.TimeoutError:
+        raise TimeoutError
     raise NotImplementedError
 
 
@@ -133,7 +161,14 @@ async def cancellable_worker(name: str, steps: int) -> str:
           f"  {name}: очищаю ресурсы..." и пробросить исключение ДАЛЬШЕ (raise)
         - Если не отменили — вернуть f"{name}: готов после {steps} шагов"
     """
-    # TODO: реализуйте
+    try:
+        for i in range(steps):
+            print(i + 1)
+            await asyncio.sleep(0.1)
+        return f"{name}: готов после {steps} шагов"
+    except asyncio.CancelledError:
+        print(f"  {name}: очищаю ресурсы...")
+        raise
     raise NotImplementedError
 
 
@@ -148,7 +183,16 @@ async def run_with_cancel(name: str, steps: int, cancel_after: float) -> str | N
         - Если поймали CancelledError — вернуть None
         - Если задача успела завершиться — вернуть результат
     """
-    # TODO: реализуйте
+    task = asyncio.create_task(cancellable_worker(name, steps))
+    
+    await asyncio.sleep(cancel_after)
+    task.cancel()
+    
+    try:
+        result = await task
+        return result
+    except asyncio.CancelledError:
+        return None
     raise NotImplementedError
 
 
@@ -177,7 +221,14 @@ async def fetch_as_completed(tasks: list[tuple[str, float]]) -> list[str]:
         - Использовать asyncio.as_completed() для обхода результатов
         - Вернуть список строк в порядке ЗАВЕРШЕНИЯ, а не в порядке запуска
     """
-    # TODO: реализуйте
+    coroutines = [fast_or_slow(name, delay) for name, delay in tasks]
+    
+    results = []
+    for cor in asyncio.as_completed(coroutines):
+        result = await cor
+        results.append(result)
+    
+    return results
     raise NotImplementedError
 
 
@@ -214,5 +265,9 @@ async def async_process_numbers(numbers: list[int], max_workers: int = 4) -> lis
         - max_workers: размер пула потоков
         - Результаты в порядке numbers
     """
-    # TODO: реализуйте
+    with concurrent.futures.ThreadPoolExecutor(max_workers=max_workers) as executor:
+        loop = asyncio.get_running_loop()
+        tasks = [loop.run_in_executor(executor, blocking_compute, x) for x in numbers]
+        results = await asyncio.gather(*tasks)
+    return list(results)
     raise NotImplementedError

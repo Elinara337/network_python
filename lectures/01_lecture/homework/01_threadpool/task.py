@@ -16,6 +16,7 @@
 """
 
 from typing import Callable
+from concurrent.futures import ThreadPoolExecutor, as_completed
 
 
 # ═══════════════════════════════════════════════════════════
@@ -61,7 +62,10 @@ def fetch_all(urls: list[str], max_workers: int = 4) -> list[str]:
         >>> fetch_all(["a", "b", "c"], max_workers=2)
         ['data:a', 'data:b', 'data:c']
     """
-    # TODO: реализуйте
+    with ThreadPoolExecutor(max_workers=max_workers) as pool:
+        results = pool.map(fetch_one, urls)
+
+    return list(results)
     raise NotImplementedError
 
 
@@ -85,7 +89,28 @@ def fetch_all_with_errors(urls: list[str], max_workers: int = 4) -> list[str | N
         - Для "bad" URL вернуть None
         - Для остальных — результат fetch_one()
     """
-    # TODO: реализуйте
+    def safe_fetch(url: str) -> str | None:
+        if "bad" in url:
+            raise ConnectionError
+        try:
+            return fetch_one(url)
+        except Exception:
+            return None
+
+    results = []
+    with ThreadPoolExecutor(max_workers=max_workers) as pool:
+        future_to_url = {pool.submit(safe_fetch, url): url for url in urls}
+        
+        for future in as_completed(future_to_url):
+            url = future_to_url[future]
+            try:
+                result = future.result()
+                results.append((url, result))
+            except Exception:
+                results.append((url, None))
+
+    results.sort(key=lambda x: urls.index(x[0]))
+    return [item[1] for item in results]
     raise NotImplementedError
 
 
@@ -123,5 +148,20 @@ def fetch_all_with_progress(
         )
         # completed[-1] == 3
     """
-    # TODO: реализуйте
+    total = len(urls)
+    completed = 0
+    results = []
+
+    with ThreadPoolExecutor(max_workers=max_workers) as pool:
+        future_to_url = {pool.submit(fetch_one, url): url for url in urls}
+        
+        for future in as_completed(future_to_url):
+            data = future.result()
+            results.append(data)
+            
+            completed += 1
+            if progress_callback:
+                progress_callback(completed, total)
+
+    return results
     raise NotImplementedError

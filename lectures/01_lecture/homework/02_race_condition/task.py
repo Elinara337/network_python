@@ -14,7 +14,7 @@
    (Часть 3 Race condition — показана гонка и Lock)
 """
 
-import threading
+import threading, time
 
 
 # ═══════════════════════════════════════════════════════════
@@ -37,8 +37,11 @@ def increment_with_race(counter: list[int], times: int) -> None:
         - Не использовать Lock
         - Содержать искусственную задержку между чтением и записью
     """
-    # TODO: реализуйте
-    raise NotImplementedError
+    for i in range(times):
+        cur = counter[0]     
+        time.sleep(0.000001) 
+        counter[0] = cur + 1 
+    
 
 
 # ═══════════════════════════════════════════════════════════
@@ -56,8 +59,10 @@ def increment_safe(counter: list[int], times: int, lock: threading.Lock) -> None
         - Критическая секция должна быть минимальной
           (только чтение + запись, не весь цикл)
     """
-    # TODO: реализуйте
-    raise NotImplementedError
+    for i in range(times):
+        with lock:
+            cur = counter[0] 
+            counter[0] = cur + 1
 
 
 # ═══════════════════════════════════════════════════════════
@@ -94,17 +99,19 @@ class BankAccount:
 
     def __init__(self, initial_balance: float = 0.0) -> None:
         self.balance = initial_balance
-        # TODO: добавьте Lock
-        raise NotImplementedError
+        self._lock = threading.Lock()
 
     def deposit(self, amount: float) -> None:
-        # TODO: реализуйте
-        raise NotImplementedError
+        with self._lock:
+            self.balance += amount
 
     def withdraw(self, amount: float) -> None:
-        # TODO: реализуйте
-        raise NotImplementedError
+        with self._lock:
+            if self.balance < amount:
+                raise InsufficientFundsError
+            
+            self.balance -= amount
 
     def get_balance(self) -> float:
-        # TODO: реализуйте
-        raise NotImplementedError
+        with self._lock:
+            return self.balance
