@@ -7,7 +7,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 
 from starlette.testclient import TestClient
 
-from solution import app
+from task import app
 
 client = TestClient(app)
 
@@ -130,7 +130,6 @@ class TestSlowSync:
         assert resp.json() == {"status": "done"}
 
     def test_slow_sync_is_async(self):
-        """Проверяем, что /slow-sync не блокирует другие запросы."""
         import threading
         import time
 
@@ -143,7 +142,7 @@ class TestSlowSync:
             results.append(("slow", elapsed, resp.status_code))
 
         def call_fast():
-            time.sleep(0.1)  # стартуем чуть позже
+            time.sleep(0.1)
             t0 = time.perf_counter()
             resp = client.get("/items")
             elapsed = time.perf_counter() - t0
@@ -159,13 +158,12 @@ class TestSlowSync:
         slow_time = next(r[1] for r in results if r[0] == "slow")
         fast_time = next(r[1] for r in results if r[0] == "fast")
 
-        # Если бы slow блокировал event loop — fast бы ждал
         assert fast_time < 0.2, (
             f"fast запрос занял {fast_time:.2f}s — "
-            f"похоже slow-sync блокирует event loop!"
+            f"slow-sync блокирует event loop!"
         )
         assert 0.4 < slow_time < 1.0, (
-            f"slow-sync должен быть ~0.5s, получили {slow_time:.2f}s"
+            f"slow-sync должен быть 0.5s, получили {slow_time:.2f}s"
         )
 
 
@@ -175,3 +173,38 @@ class TestErrorResponseFormat:
         data = resp.json()
         assert "detail" in data, "Ответ об ошибке должен содержать detail"
         assert isinstance(data["detail"], str)
+
+class TestListItems:
+    def test_list_items(self):
+        client.post("/items", json={"name": "Первый"})
+        client.post("/items", json={"name": "Второй"})
+        resp = client.get("/items")
+        assert resp.status_code == 200
+        data = resp.json()
+        assert "items" in data
+        assert len(data["items"]) >= 2
+
+    def test_list_items_empty(self):
+        resp = client.get("/items")
+        assert resp.status_code == 200
+        data = resp.json()
+        assert "items" in data
+        assert isinstance(data["items"], list)
+
+
+class TestCounter:
+    def test_counter_increments(self):
+        created = client.post("/items", json={"name": "Счётчик"}).json()
+        item_id = created["id"]
+        
+        resp1 = client.get(f"/items/{item_id}/counter")
+        c1 = resp1.json()["counter"]
+        
+        resp2 = client.get(f"/items/{item_id}/counter")
+        c2 = resp2.json()["counter"]
+        
+        assert c2 == c1 + 1
+
+    def test_counter_not_found(self):
+        resp = client.get("/items/999999/counter")
+        assert resp.status_code == 404
